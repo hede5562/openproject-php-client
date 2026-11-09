@@ -184,18 +184,17 @@ use OpenEuropa\OpenProjectClient\Query\FilterOperator;
 use OpenEuropa\OpenProjectClient\Query\FilterSet;
 
 $filters = new FilterSet(
-    new Filter('status', FilterOperator::EQUAL, ['1']),
+    new Filter('status', FilterOperator::EQUAL, [1]),
     new Filter('assignee', FilterOperator::IS_NULL, null),
 );
 
 $page = $client->workPackages()->listPage($filters);
 ```
 
-Filter values are always strings, in the shape the API's filter grammar
-expects rather than PHP's native types: an id filters as `"5"`, not `5`;
-a boolean filters as `"t"` or `"f"`, not `true`/`false`. Operators that take
-no values (`IS_NULL`, `NOT_NULL`, `TODAY`, and similar) take `null` rather
-than an empty array. For an operator `FilterOperator` has no case for, such
+A filter value can be a string, an integer, or a boolean. The API's filter
+grammar only has strings, so an integer is sent as `"5"` and a boolean as
+`"t"` or `"f"`. Operators that take no values (`IS_NULL`, `NOT_NULL`, `TODAY`,
+and similar) take `null` rather than an empty array. For an operator `FilterOperator` has no case for, such
 as one a plugin registers, pass the API's operator string instead.
 
 `CollectionParams` covers the non-filter query parameters:

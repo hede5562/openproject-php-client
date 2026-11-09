@@ -73,7 +73,7 @@ final class WorkPackagesTest extends IntegrationTestCase
         $workPackage = $this->createWorkPackage();
 
         $results = $this->client->workPackages()->listPage(
-            new FilterSet(new Filter('relatable', $operator, [(string) $workPackage->id])),
+            new FilterSet(new Filter('relatable', $operator, [$workPackage->id])),
         );
 
         self::assertGreaterThanOrEqual(0, $results->total);

@@ -91,7 +91,7 @@ final class ProjectsTest extends IntegrationTestCase
         // Archived projects are removed asynchronously and sort first, so select
         // an active project to avoid racing a project's deletion.
         $results = $this->client->projects()->listPage(
-            new FilterSet(new Filter('active', FilterOperator::EQUAL, ['t'])),
+            new FilterSet(new Filter('active', FilterOperator::EQUAL, [true])),
         );
 
         self::assertNotEmpty($results->elements, 'The instance must have at least one active project.');

@@ -38,7 +38,7 @@ final class RelationsTest extends IntegrationTestCase
         $relationIds = $this->relateToTwoNewWorkPackages($workPackage->id);
 
         $relations = $this->client->relations()->all(
-            new FilterSet(new Filter('involved', FilterOperator::EQUAL, [(string) $workPackage->id])),
+            new FilterSet(new Filter('involved', FilterOperator::EQUAL, [$workPackage->id])),
             new CollectionParams(pageSize: 1),
         );
         $yieldedIds = array_map(static fn (Relation $relation): int => $relation->id, iterator_to_array($relations));
@@ -52,7 +52,7 @@ final class RelationsTest extends IntegrationTestCase
         $workPackage = $this->createWorkPackage();
         $relationIds = $this->relateToTwoNewWorkPackages($workPackage->id);
 
-        $filters = new FilterSet(new Filter('involved', FilterOperator::EQUAL, [(string) $workPackage->id]));
+        $filters = new FilterSet(new Filter('involved', FilterOperator::EQUAL, [$workPackage->id]));
         $first = $this->client->relations()->listPage($filters, new CollectionParams(pageSize: 1));
         $second = $this->client->relations()->listPage($filters, new CollectionParams(offset: 2, pageSize: 1));
 

@@ -108,7 +108,7 @@ abstract class IntegrationTestCase extends TestCase
     protected function firstActiveProjectId(): int
     {
         $projects = $this->client->projects()->listPage(
-            new FilterSet(new Filter('active', FilterOperator::EQUAL, ['t'])),
+            new FilterSet(new Filter('active', FilterOperator::EQUAL, [true])),
         );
         self::assertNotEmpty($projects->elements, 'The instance must have at least one active project.');
 

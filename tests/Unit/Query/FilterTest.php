@@ -7,6 +7,7 @@ namespace OpenEuropa\OpenProjectClient\Tests\Unit\Query;
 use OpenEuropa\OpenProjectClient\Query\Filter;
 use OpenEuropa\OpenProjectClient\Query\FilterOperator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -42,5 +43,31 @@ final class FilterTest extends TestCase
             ['assignee' => ['operator' => '!*', 'values' => null]],
             $filter->toArray(),
         );
+    }
+
+    /**
+     * @param list<int|bool|string> $values
+     * @param list<string> $expected
+     */
+    #[DataProvider('valuesAndTheirApiStrings')]
+    public function testValuesAreNormalizedToTheApisStrings(array $values, array $expected): void
+    {
+        $filter = new Filter('status', FilterOperator::EQUAL, $values);
+
+        self::assertSame($expected, $filter->values);
+        self::assertSame(['status' => ['operator' => '=', 'values' => $expected]], $filter->toArray());
+    }
+
+    /**
+     * @return iterable<string, array{list<int|bool|string>, list<string>}>
+     */
+    public static function valuesAndTheirApiStrings(): iterable
+    {
+        yield 'integers, including the ones PHP loosely equates to booleans' => [[5, 1, 0, -1], ['5', '1', '0', '-1']];
+        yield 'true' => [[true], ['t']];
+        yield 'false' => [[false], ['f']];
+        yield 'strings are left as they are' => [['1', '0', 't', 'true', ''], ['1', '0', 't', 'true', '']];
+        yield 'a mix of types' => [[5, true, 'open'], ['5', 't', 'open']];
+        yield 'no values' => [[], []];
     }
 }

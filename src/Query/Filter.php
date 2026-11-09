@@ -10,18 +10,31 @@ namespace OpenEuropa\OpenProjectClient\Query;
 final readonly class Filter
 {
     /**
+     * @var list<string>|null
+     */
+    public ?array $values;
+
+    /**
      * @param FilterOperator|string $operator
      *   A string is sent as is. Use one only for an operator the enum has no
      *   case for, such as one a plugin registers.
-     * @param list<string>|null $values
-     *   Values as strings (IDs as "5", booleans as "t"/"f"). Null for
-     *   operators that take no values (null checks, date keywords).
+     * @param list<int|bool|string>|null $values
+     *   An integer is sent as "5", a boolean as "t" or "f". Null for operators
+     *   that take no values (null checks, date keywords).
      */
     public function __construct(
         public string $name,
         public FilterOperator|string $operator,
-        public ?array $values,
+        ?array $values,
     ) {
+        $this->values = $values === null ? null : array_map(
+            static fn (int|bool|string $value): string => match ($value) {
+                true => 't',
+                false => 'f',
+                default => (string) $value,
+            },
+            $values,
+        );
     }
 
     /**

@@ -188,7 +188,7 @@ final class TimeEntriesTest extends IntegrationTestCase
      */
     private function firstActiveProjectAcceptingTimeEntries(): int
     {
-        $filters = new FilterSet(new Filter('active', FilterOperator::EQUAL, ['t']));
+        $filters = new FilterSet(new Filter('active', FilterOperator::EQUAL, [true]));
 
         foreach ($this->client->projects()->all($filters) as $project) {
             try {
