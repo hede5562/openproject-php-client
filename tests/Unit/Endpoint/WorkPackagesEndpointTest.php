@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use OpenEuropa\OpenProjectClient\Authentication\ApiKeyAuthentication;
 use OpenEuropa\OpenProjectClient\Endpoint\AbstractEndpoint;
 use OpenEuropa\OpenProjectClient\Endpoint\WorkPackagesEndpoint;
+use OpenEuropa\OpenProjectClient\Exception\OpenProjectException;
 use OpenEuropa\OpenProjectClient\Http\HalResource;
 use OpenEuropa\OpenProjectClient\Http\Transport;
 use OpenEuropa\OpenProjectClient\Model\CustomFields;
@@ -27,6 +28,7 @@ use OpenEuropa\OpenProjectClient\Query\FilterSet;
 use OpenEuropa\OpenProjectClient\Query\SortDirection;
 use OpenEuropa\OpenProjectClient\Tests\Support\MockClientTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -146,6 +148,45 @@ final class WorkPackagesEndpointTest extends TestCase
         self::assertStringContainsString('pageSize=2', $uri);
         self::assertStringContainsString('sortBy=', $uri);
         self::assertInstanceOf(PageResults::class, $results);
+    }
+
+    /**
+     * @param non-empty-string $expectedMessage
+     */
+    #[DataProvider('queriesThatCannotBeEncoded')]
+    public function testListPageWrapsAQueryThatCannotBeEncoded(
+        ?FilterSet $filters,
+        ?CollectionParams $params,
+        string $expectedMessage,
+    ): void {
+        $endpoint = $this->createEndpoint();
+
+        try {
+            $endpoint->listPage($filters, $params);
+            self::fail('Expected an OpenProjectException.');
+        } catch (OpenProjectException $exception) {
+            self::assertSame(OpenProjectException::class, $exception::class);
+            self::assertStringStartsWith($expectedMessage, $exception->getMessage());
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
+        self::assertSame([], $this->requestHistory);
+    }
+
+    /**
+     * @return iterable<string, array{?FilterSet, ?CollectionParams, non-empty-string}>
+     */
+    public static function queriesThatCannotBeEncoded(): iterable
+    {
+        yield 'a filter value' => [
+            new FilterSet(new Filter('subject', FilterOperator::CONTAINS, ["\xB1"])),
+            null,
+            'Could not encode the filters as JSON: ',
+        ];
+        yield 'a sort field' => [
+            null,
+            new CollectionParams(sortBy: [["\xB1", SortDirection::ASC]]),
+            'Could not encode the sort criteria as JSON: ',
+        ];
     }
 
     public function testListByProjectGeneratorPaginatesAcrossTwoPagesAndTerminates(): void

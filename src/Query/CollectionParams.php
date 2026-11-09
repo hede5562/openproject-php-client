@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace OpenEuropa\OpenProjectClient\Query;
 
+use OpenEuropa\OpenProjectClient\Http\JsonEncodingTrait;
+
 /**
  * Non-filter query parameters for paginated collection requests.
  */
 final readonly class CollectionParams
 {
+    use JsonEncodingTrait;
+
     /**
      * @param int|null $offset
      *   1-based page number.
@@ -44,6 +48,8 @@ final readonly class CollectionParams
      * @internal
      *
      * @return array<string, string>
+     *
+     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
      */
     public function toQueryParams(): array
     {
@@ -56,7 +62,7 @@ final readonly class CollectionParams
             $params['pageSize'] = (string) $this->pageSize;
         }
         if ($this->sortBy !== null) {
-            $params['sortBy'] = (string) json_encode($this->sortBy);
+            $params['sortBy'] = $this->encodeJson($this->sortBy, 'the sort criteria');
         }
         if ($this->groupBy !== null) {
             $params['groupBy'] = $this->groupBy;

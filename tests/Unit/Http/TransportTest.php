@@ -171,6 +171,52 @@ final class TransportTest extends TestCase
         self::assertCount(1, $this->requestHistory);
     }
 
+    public function testGetRawWrapsAMalformedRedirectLocation(): void
+    {
+        $transport = $this->createTransport('http://example.test');
+        $this->mockHandler->append(new Response(302, ['Location' => 'http://:80']));
+
+        try {
+            $transport->getRaw('attachments/3/content');
+            self::fail('Expected an OpenProjectException.');
+        } catch (OpenProjectException $exception) {
+            self::assertSame(OpenProjectException::class, $exception::class);
+            self::assertStringStartsWith('Could not build the request: ', $exception->getMessage());
+            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
+        }
+        self::assertCount(1, $this->requestHistory);
+    }
+
+    public function testWrapsAMalformedBaseUrl(): void
+    {
+        $transport = $this->createTransport('http://:80');
+
+        try {
+            $transport->get();
+            self::fail('Expected an OpenProjectException.');
+        } catch (OpenProjectException $exception) {
+            self::assertSame(OpenProjectException::class, $exception::class);
+            self::assertStringStartsWith('Could not build the request: ', $exception->getMessage());
+            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
+        }
+        self::assertSame([], $this->requestHistory);
+    }
+
+    public function testPostWrapsABodyThatCannotBeEncoded(): void
+    {
+        $transport = $this->createTransport('http://example.test');
+
+        try {
+            $transport->post('work_packages', ['subject' => "\xB1"]);
+            self::fail('Expected an OpenProjectException.');
+        } catch (OpenProjectException $exception) {
+            self::assertSame(OpenProjectException::class, $exception::class);
+            self::assertStringStartsWith('Could not encode the request body as JSON: ', $exception->getMessage());
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
+        self::assertSame([], $this->requestHistory);
+    }
+
     public function testThrowsWhenTheResponseBodyIsNotValidJson(): void
     {
         $transport = $this->createTransport('http://example.test');

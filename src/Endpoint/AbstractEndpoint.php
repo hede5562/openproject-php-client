@@ -110,6 +110,8 @@ abstract class AbstractEndpoint
      * Builds the query parameter map from optional filters and collection parameters.
      *
      * @return array<string, string>
+     *
+     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
      */
     private function buildQuery(?FilterSet $filters, ?CollectionParams $params): array
     {

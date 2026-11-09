@@ -33,6 +33,8 @@ use Psr\Http\Message\StreamInterface;
  */
 final class Transport
 {
+    use JsonEncodingTrait;
+
     /**
      * The API root URL, normalized to a trailing slash.
      */
@@ -61,12 +63,12 @@ final class Transport
      *   The decoded response body.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On a network failure, a non-2xx response, or an invalid JSON body.
+     *   On a malformed URL, a network failure, a non-2xx response, or an
+     *   invalid JSON body.
      */
     public function get(string $path = '', array $query = []): array
     {
-        $request = $this->requestFactory
-            ->createRequest('GET', $this->apiRoot . ltrim($path, '/'))
+        $request = $this->createRequest('GET', $this->apiRoot . ltrim($path, '/'))
             ->withHeader('Accept', 'application/hal+json');
         $request = $this->applyQuery($request, $query);
         $request = $this->authentication->authenticate($request);
@@ -83,11 +85,11 @@ final class Transport
      *   Resource path relative to the API root.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On a network failure or a non-2xx response.
+     *   On a malformed URL, a network failure, or a non-2xx response.
      */
     public function getRaw(string $path): StreamInterface
     {
-        $request = $this->requestFactory->createRequest('GET', $this->apiRoot . ltrim($path, '/'));
+        $request = $this->createRequest('GET', $this->apiRoot . ltrim($path, '/'));
         $response = $this->send($this->authentication->authenticate($request));
 
         // An instance with remote attachment storage redirects to a presigned
@@ -96,7 +98,7 @@ final class Transport
         $status = $response->getStatusCode();
         $location = $response->getHeaderLine('Location');
         if ($status >= 300 && $status < 400 && $location !== '') {
-            $response = $this->send($this->requestFactory->createRequest('GET', $location));
+            $response = $this->send($this->createRequest('GET', $location));
         }
 
         return $this->ensureSuccess($response)->getBody();
@@ -116,7 +118,8 @@ final class Transport
      *   The decoded response body.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On a network failure, a non-2xx response, or an invalid JSON body.
+     *   On a body that cannot be encoded, a malformed URL, a network failure,
+     *   a non-2xx response, or an invalid JSON body.
      */
     public function post(string $path, array $body = [], array $query = []): array
     {
@@ -139,7 +142,8 @@ final class Transport
      *   The decoded response body.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On a network failure, a non-2xx response, or an invalid JSON body.
+     *   On a body that cannot be encoded, a malformed URL, a network failure,
+     *   a non-2xx response, or an invalid JSON body.
      */
     public function patch(string $path, array $body = [], array $query = []): array
     {
@@ -162,8 +166,8 @@ final class Transport
      *   The decoded response body.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On an unreadable stream, a network failure, a non-2xx response, or an
-     *   invalid JSON body.
+     *   On an unreadable stream, a malformed URL, a network failure, a non-2xx
+     *   response, or an invalid JSON body.
      */
     public function postMultipart(string $path, array $parts): array
     {
@@ -193,8 +197,7 @@ final class Transport
             );
         }
 
-        $request = $this->requestFactory
-            ->createRequest('POST', $this->apiRoot . ltrim($path, '/'))
+        $request = $this->createRequest('POST', $this->apiRoot . ltrim($path, '/'))
             ->withHeader('Accept', 'application/hal+json')
             ->withHeader('Content-Type', 'multipart/form-data; boundary=' . $builder->getBoundary())
             ->withBody($stream);
@@ -210,12 +213,11 @@ final class Transport
      *   Resource path relative to the API root.
      *
      * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
-     *   On a network failure or a non-2xx response.
+     *   On a malformed URL, a network failure, or a non-2xx response.
      */
     public function delete(string $path): void
     {
-        $request = $this->requestFactory
-            ->createRequest('DELETE', $this->apiRoot . ltrim($path, '/'))
+        $request = $this->createRequest('DELETE', $this->apiRoot . ltrim($path, '/'))
             ->withHeader('Accept', 'application/hal+json');
         $request = $this->authentication->authenticate($request);
 
@@ -228,18 +230,37 @@ final class Transport
      *
      * @param array<string, mixed> $body
      * @param array<string, string> $query
+     *
+     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
      */
     private function buildWriteRequest(string $method, string $path, array $body, array $query): RequestInterface
     {
-        $json = $body === [] ? '{}' : json_encode($body, JSON_THROW_ON_ERROR);
-        $request = $this->requestFactory
-            ->createRequest($method, $this->apiRoot . ltrim($path, '/'))
+        $json = $body === [] ? '{}' : $this->encodeJson($body, 'the request body');
+        $request = $this->createRequest($method, $this->apiRoot . ltrim($path, '/'))
             ->withHeader('Accept', 'application/hal+json')
             ->withHeader('Content-Type', 'application/json')
             ->withBody($this->streamFactory->createStream($json));
         $request = $this->applyQuery($request, $query);
 
         return $this->authentication->authenticate($request);
+    }
+
+    /**
+     * Creates a request, throwing when the URI is malformed.
+     *
+     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
+     */
+    private function createRequest(string $method, string $uri): RequestInterface
+    {
+        try {
+            return $this->requestFactory->createRequest($method, $uri);
+        } catch (\InvalidArgumentException $exception) {
+            throw new OpenProjectException(
+                sprintf('Could not build the request: %s', $exception->getMessage()),
+                0,
+                $exception,
+            );
+        }
     }
 
     /**

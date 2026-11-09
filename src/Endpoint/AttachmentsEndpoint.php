@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenEuropa\OpenProjectClient\Endpoint;
 
+use OpenEuropa\OpenProjectClient\Http\JsonEncodingTrait;
 use OpenEuropa\OpenProjectClient\Model\Attachment;
 use Psr\Http\Message\StreamInterface;
 
@@ -12,6 +13,8 @@ use Psr\Http\Message\StreamInterface;
  */
 final class AttachmentsEndpoint extends AbstractEndpoint
 {
+    use JsonEncodingTrait;
+
     /**
      * Returns a single attachment by ID.
      *
@@ -97,6 +100,8 @@ final class AttachmentsEndpoint extends AbstractEndpoint
      * Builds the metadata and file parts of an attachment upload body.
      *
      * @return list<array{name: string, contents: string|StreamInterface, contentType: string, filename?: string}>
+     *
+     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
      */
     private function buildUploadParts(
         StreamInterface $contents,
@@ -114,7 +119,7 @@ final class AttachmentsEndpoint extends AbstractEndpoint
             // The API requires the metadata part before the file part.
             [
                 'name' => 'metadata',
-                'contents' => json_encode($metadata, JSON_THROW_ON_ERROR),
+                'contents' => $this->encodeJson($metadata, 'the attachment metadata'),
                 'contentType' => 'application/json',
             ],
             [

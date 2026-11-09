@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use OpenEuropa\OpenProjectClient\Authentication\ApiKeyAuthentication;
 use OpenEuropa\OpenProjectClient\Endpoint\AbstractEndpoint;
 use OpenEuropa\OpenProjectClient\Endpoint\AttachmentsEndpoint;
+use OpenEuropa\OpenProjectClient\Exception\OpenProjectException;
 use OpenEuropa\OpenProjectClient\Http\HalResource;
 use OpenEuropa\OpenProjectClient\Http\Transport;
 use OpenEuropa\OpenProjectClient\Model\Attachment;
@@ -124,6 +125,24 @@ final class AttachmentsEndpointTest extends TestCase
         $body = (string) $this->lastRequest()->getBody();
         self::assertStringContainsString('"fileName":"f.txt"', $body);
         self::assertStringNotContainsString('description', $body);
+    }
+
+    public function testUploadWrapsMetadataThatCannotBeEncoded(): void
+    {
+        $endpoint = $this->createEndpoint();
+
+        try {
+            $endpoint->upload((new HttpFactory())->createStream('x'), "\xB1.txt", 'text/plain');
+            self::fail('Expected an OpenProjectException.');
+        } catch (OpenProjectException $exception) {
+            self::assertSame(OpenProjectException::class, $exception::class);
+            self::assertStringStartsWith(
+                'Could not encode the attachment metadata as JSON: ',
+                $exception->getMessage(),
+            );
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
+        self::assertSame([], $this->requestHistory);
     }
 
     public function testUploadToWorkPackagePostsMultipartBodyAndReturnsAttachment(): void
