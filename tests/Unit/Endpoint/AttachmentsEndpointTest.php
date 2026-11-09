@@ -8,7 +8,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use OpenEuropa\OpenProjectClient\Authentication\ApiKeyAuthentication;
 use OpenEuropa\OpenProjectClient\Endpoint\AbstractEndpoint;
 use OpenEuropa\OpenProjectClient\Endpoint\AttachmentsEndpoint;
-use OpenEuropa\OpenProjectClient\Exception\OpenProjectException;
+use OpenEuropa\OpenProjectClient\Exception\InvalidRequestException;
 use OpenEuropa\OpenProjectClient\Http\HalResource;
 use OpenEuropa\OpenProjectClient\Http\Transport;
 use OpenEuropa\OpenProjectClient\Model\Attachment;
@@ -133,9 +133,8 @@ final class AttachmentsEndpointTest extends TestCase
 
         try {
             $endpoint->upload((new HttpFactory())->createStream('x'), "\xB1.txt", 'text/plain');
-            self::fail('Expected an OpenProjectException.');
-        } catch (OpenProjectException $exception) {
-            self::assertSame(OpenProjectException::class, $exception::class);
+            self::fail('Expected an InvalidRequestException.');
+        } catch (InvalidRequestException $exception) {
             self::assertStringStartsWith(
                 'Could not encode the attachment metadata as JSON: ',
                 $exception->getMessage(),

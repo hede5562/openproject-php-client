@@ -14,6 +14,7 @@ use OpenEuropa\OpenProjectClient\Exception\ApiUnreachableException;
 use OpenEuropa\OpenProjectClient\Exception\AuthenticationException;
 use OpenEuropa\OpenProjectClient\Exception\ConflictException;
 use OpenEuropa\OpenProjectClient\Exception\ForbiddenException;
+use OpenEuropa\OpenProjectClient\Exception\InvalidRequestException;
 use OpenEuropa\OpenProjectClient\Exception\NotFoundException;
 use OpenEuropa\OpenProjectClient\Exception\OpenProjectException;
 use OpenEuropa\OpenProjectClient\Exception\ValidationException;
@@ -178,9 +179,8 @@ final class TransportTest extends TestCase
 
         try {
             $transport->getRaw('attachments/3/content');
-            self::fail('Expected an OpenProjectException.');
-        } catch (OpenProjectException $exception) {
-            self::assertSame(OpenProjectException::class, $exception::class);
+            self::fail('Expected an InvalidRequestException.');
+        } catch (InvalidRequestException $exception) {
             self::assertStringStartsWith('Could not build the request: ', $exception->getMessage());
             self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
         }
@@ -193,9 +193,8 @@ final class TransportTest extends TestCase
 
         try {
             $transport->get();
-            self::fail('Expected an OpenProjectException.');
-        } catch (OpenProjectException $exception) {
-            self::assertSame(OpenProjectException::class, $exception::class);
+            self::fail('Expected an InvalidRequestException.');
+        } catch (InvalidRequestException $exception) {
             self::assertStringStartsWith('Could not build the request: ', $exception->getMessage());
             self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
         }
@@ -208,9 +207,8 @@ final class TransportTest extends TestCase
 
         try {
             $transport->post('work_packages', ['subject' => "\xB1"]);
-            self::fail('Expected an OpenProjectException.');
-        } catch (OpenProjectException $exception) {
-            self::assertSame(OpenProjectException::class, $exception::class);
+            self::fail('Expected an InvalidRequestException.');
+        } catch (InvalidRequestException $exception) {
             self::assertStringStartsWith('Could not encode the request body as JSON: ', $exception->getMessage());
             self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
         }
@@ -476,9 +474,8 @@ final class TransportTest extends TestCase
             $transport->postMultipart('attachments', [
                 ['name' => 'file', 'contents' => $stream, 'contentType' => 'text/plain', 'filename' => 'a.txt'],
             ]);
-            self::fail('Expected an OpenProjectException.');
-        } catch (OpenProjectException $exception) {
-            self::assertSame(OpenProjectException::class, $exception::class);
+            self::fail('Expected an InvalidRequestException.');
+        } catch (InvalidRequestException $exception) {
             self::assertSame('The stream for multipart part "file" is not readable.', $exception->getMessage());
         }
         self::assertSame([], $this->requestHistory);

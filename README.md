@@ -288,11 +288,14 @@ exposes `httpStatus` and `errorIdentifier`:
 | 422 | `ValidationException` (adds `errors`, a `list<ValidationError>`) |
 | any other non-2xx below 500, including an unfollowed 3xx redirect | `ApiErrorException` |
 
-Two more sit directly under `OpenProjectException`, not `ApiException`:
+Three more sit directly under `OpenProjectException`, not `ApiException`:
 `ApiUnreachableException` (a network-level failure the PSR-18 client raised,
-or an HTTP >= 500 response) and `UnexpectedResponseException` (a response
-body missing a field the client cannot do without, such as an `id`). A body
-that is not a JSON object at all raises `OpenProjectException` itself.
+or an HTTP >= 500 response), `UnexpectedResponseException` (a response
+body missing a field the client cannot do without, such as an `id`), and
+`InvalidRequestException` (a request the client could not build: a value that
+cannot be JSON-encoded, such as invalid UTF-8, a malformed URL, or an
+unreadable upload stream). A body that is not a JSON object at all raises
+`OpenProjectException` itself.
 
 ```php
 use OpenEuropa\OpenProjectClient\Exception\ValidationException;

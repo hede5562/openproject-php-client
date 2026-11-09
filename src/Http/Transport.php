@@ -11,6 +11,7 @@ use OpenEuropa\OpenProjectClient\Exception\ApiUnreachableException;
 use OpenEuropa\OpenProjectClient\Exception\AuthenticationException;
 use OpenEuropa\OpenProjectClient\Exception\ConflictException;
 use OpenEuropa\OpenProjectClient\Exception\ForbiddenException;
+use OpenEuropa\OpenProjectClient\Exception\InvalidRequestException;
 use OpenEuropa\OpenProjectClient\Exception\NotFoundException;
 use OpenEuropa\OpenProjectClient\Exception\OpenProjectException;
 use OpenEuropa\OpenProjectClient\Exception\ValidationException;
@@ -176,7 +177,7 @@ final class Transport
             // The builder would read a non-readable stream through __toString(),
             // loading it whole into memory.
             if ($part['contents'] instanceof StreamInterface && !$part['contents']->isReadable()) {
-                throw new OpenProjectException(
+                throw new InvalidRequestException(
                     sprintf('The stream for multipart part "%s" is not readable.', $part['name']),
                 );
             }
@@ -248,14 +249,14 @@ final class Transport
     /**
      * Creates a request, throwing when the URI is malformed.
      *
-     * @throws \OpenEuropa\OpenProjectClient\Exception\OpenProjectException
+     * @throws \OpenEuropa\OpenProjectClient\Exception\InvalidRequestException
      */
     private function createRequest(string $method, string $uri): RequestInterface
     {
         try {
             return $this->requestFactory->createRequest($method, $uri);
         } catch (\InvalidArgumentException $exception) {
-            throw new OpenProjectException(
+            throw new InvalidRequestException(
                 sprintf('Could not build the request: %s', $exception->getMessage()),
                 0,
                 $exception,
